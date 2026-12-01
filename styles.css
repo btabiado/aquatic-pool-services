@@ -389,6 +389,8 @@ img { max-width: 100%; display: block; }
   .nav a { color: var(--navy); padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 1.1rem; }
   .nav a::after { display: none; }
   .nav-toggle { display: flex; }
+  /* Drawer is white; the default bars are white for the hero, so the close X needs the navy used on the scrolled header. */
+  .nav-toggle[aria-expanded="true"] span { background: var(--navy); }
   .header-cta .btn-call { display: none; }
 }
 @media (max-width: 720px) {
