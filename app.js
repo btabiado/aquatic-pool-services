@@ -292,7 +292,7 @@
     summary.id = "quoteSummary";
     summary.className = "quote-summary";
     summary.readOnly = true;
-    summary.rows = 8;
+    summary.rows = Math.min(16, Math.max(6, body.split("\n").length + 1));
     summary.value = body;
 
     var copyNote = document.createElement("p");
@@ -310,6 +310,8 @@
     formStatus.appendChild(copyNote);
 
     formStatus.hidden = false;
+    var maxRows = 18;
+    while (summary.rows < maxRows && summary.scrollHeight > summary.clientHeight + 2) summary.rows += 1;
     // Keep the result clear of the sticky header and the mobile call/text bar.
     var header = document.getElementById("header");
     var bar = document.querySelector(".mobile-bar");

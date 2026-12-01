@@ -364,7 +364,7 @@ img { max-width: 100%; display: block; }
   display: block; width: 100%; margin: 0; padding: 12px 14px;
   border-radius: var(--radius-sm); border: 1.5px solid var(--line);
   background: #fff; color: var(--ink); font: inherit; font-size: .92rem; line-height: 1.5;
-  resize: vertical; min-height: 168px;
+  resize: vertical;
 }
 .copy-note { margin: 10px 0 0; font-size: .86rem; color: var(--ocean-deep); font-weight: 600; }
 .copy-note:empty { display: none; }
