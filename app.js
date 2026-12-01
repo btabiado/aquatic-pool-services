@@ -4,7 +4,6 @@
 (function () {
   "use strict";
 
-  var BUSINESS_PHONE = "+12393576622";
   var BUSINESS_EMAIL = "jerrittswope@yahoo.com";
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -178,53 +177,155 @@
     });
   }
 
-  /* ---- Quote form -> pre-filled text, with desktop fallback + on-page status ---- */
+  /* ---- Quote form: prepare an email + copyable summary. No backend, no sms: handoff. ---- */
   var form = document.getElementById("quoteForm");
   var formStatus = document.getElementById("formStatus");
-  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
-  if (form) {
+
+  function oneLine(value) {
+    return String(value || "").replace(/\s+/g, " ").trim();
+  }
+
+  function quoteBody(data) {
+    var lines = [
+      "Hi Jerritt, I'd like a free quote for pool service.",
+      "",
+      "Name: " + oneLine(data.get("name")),
+      "Phone: " + oneLine(data.get("phone")),
+      "Email: " + oneLine(data.get("email"))
+    ];
+    var address = oneLine(data.get("address"));
+    if (address) lines.push("Address: " + address);
+    lines.push("Service: " + oneLine(data.get("service")));
+    var notes = String(data.get("message") || "").replace(/\r\n/g, "\n").trim();
+    if (notes) lines.push("", "Notes:", notes);
+    return lines.join("\n");
+  }
+
+  function cutAt(chars, mid) {
+    var text = chars.slice(0, mid).join("");
+    var next = mid < chars.length ? chars[mid] : "";
+    var endsWord = mid > 0 && /\S/.test(chars[mid - 1]);
+    if (endsWord && next && /\S/.test(next)) text = text.replace(/\s+\S+$/, "");
+    return text.replace(/\s+$/, "");
+  }
+
+  function mailtoFor(body) {
+    var subject = "Pool service quote request";
+    var prefix = "mailto:" + BUSINESS_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=";
+    function hrefFor(text) { return prefix + encodeURIComponent(text); }
+    if (hrefFor(body).length <= 1900) return { href: hrefFor(body), shortened: false };
+    var tail = "\n\n[Email shortened. Copy the full request from the form.]";
+    var chars = Array.from(body);
+    var low = 0;
+    var high = chars.length;
+    var best = "";
+    while (low <= high) {
+      var mid = Math.floor((low + high) / 2);
+      var candidate = cutAt(chars, mid);
+      if (hrefFor(candidate + tail).length <= 1900) {
+        best = candidate;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return { href: hrefFor(best + tail), shortened: true };
+  }
+
+  function copySummary(text, field, note) {
+    function ok() { note.textContent = "Copied. Paste it into an email to " + BUSINESS_EMAIL + " or a text to (239) 357-6622."; }
+    function fail() {
+      note.textContent = "Select the request above and copy it, then send it to " + BUSINESS_EMAIL + ".";
+      field.focus();
+      field.select();
+    }
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, function () {
+        field.focus();
+        field.select();
+        var copied = false;
+        try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
+        if (copied) ok(); else fail();
+      });
+      return;
+    }
+    field.focus();
+    field.select();
+    var copied = false;
+    try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
+    if (copied) ok(); else fail();
+  }
+
+  function showReady(body) {
+    var mail = mailtoFor(body);
+    formStatus.replaceChildren();
+
+    var lead = document.createElement("p");
+    lead.setAttribute("role", "status");
+    var title = document.createElement("strong");
+    title.textContent = "Your request is ready. It isn't sent until you email it.";
+    lead.appendChild(title);
+    lead.appendChild(document.createTextNode(
+      " This page has no message inbox. Use the email button to open it in your mail app, or copy the summary and send it yourself." +
+      (mail.shortened ? " The email button was shortened so it still opens — copy the summary for the full request." : "")
+    ));
+
+    var actions = document.createElement("div");
+    actions.className = "form-status-actions";
+
+    var mailLink = document.createElement("a");
+    mailLink.className = "btn btn-primary";
+    mailLink.href = mail.href;
+    mailLink.textContent = "Email this request";
+
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn btn-outline";
+    copyBtn.textContent = "Copy summary";
+
+    var summaryLabel = document.createElement("label");
+    summaryLabel.className = "summary-label";
+    summaryLabel.htmlFor = "quoteSummary";
+    summaryLabel.textContent = "Your request";
+
+    var summary = document.createElement("textarea");
+    summary.id = "quoteSummary";
+    summary.className = "quote-summary";
+    summary.readOnly = true;
+    summary.rows = 8;
+    summary.value = body;
+
+    var copyNote = document.createElement("p");
+    copyNote.className = "copy-note";
+    copyNote.setAttribute("aria-live", "polite");
+
+    copyBtn.addEventListener("click", function () { copySummary(body, summary, copyNote); });
+
+    actions.appendChild(mailLink);
+    actions.appendChild(copyBtn);
+    formStatus.appendChild(lead);
+    formStatus.appendChild(actions);
+    formStatus.appendChild(summaryLabel);
+    formStatus.appendChild(summary);
+    formStatus.appendChild(copyNote);
+
+    formStatus.hidden = false;
+    if (formStatus.scrollIntoView) {
+      formStatus.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+    }
+    formStatus.focus();
+  }
+
+  if (form && formStatus) {
+    form.addEventListener("invalid", function () { form.classList.add("was-validated"); }, true);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (!form.checkValidity()) { form.reportValidity(); return; }
-      var d = new FormData(form);
-      var lines = [
-        "Hi Jerritt, I'd like a free quote for pool service.",
-        "Name: " + (d.get("name") || ""),
-        "Phone: " + (d.get("phone") || ""),
-        "Email: " + (d.get("email") || ""),
-        (d.get("address") ? "Address: " + d.get("address") : ""),
-        "Service: " + (d.get("service") || ""),
-        (d.get("message") ? "Notes: " + d.get("message") : "")
-      ].filter(Boolean);
-      var body = encodeURIComponent(lines.join("\n"));
-
-      if (formStatus) {
-        formStatus.hidden = false;
-        formStatus.innerHTML = "Opening your text app… if nothing happens, your device can’t send texts — use a button below.";
+      if (!form.checkValidity()) {
+        form.classList.add("was-validated");
+        form.reportValidity();
+        return;
       }
-
-      // Detect whether the sms: hand-off actually launched an app (mobile) vs no-op (desktop)
-      var launched = false;
-      function markLaunched() { launched = true; }
-      window.addEventListener("blur", markLaunched, { once: true });
-      document.addEventListener("visibilitychange", function onVis() {
-        if (document.hidden) { launched = true; document.removeEventListener("visibilitychange", onVis); }
-      });
-
-      window.location.href = "sms:" + BUSINESS_PHONE + "?&body=" + body;
-
-      setTimeout(function () {
-        if (!launched && document.visibilityState === "visible" && formStatus) {
-          var mail = "mailto:" + BUSINESS_EMAIL + "?subject=" + encodeURIComponent("Pool service quote request") + "&body=" + body;
-          formStatus.innerHTML =
-            "<strong>Almost there — this device can’t send texts.</strong> Reach us directly: " +
-            '<a href="tel:' + BUSINESS_PHONE + '">Call (239) 357-6622</a> &middot; ' +
-            '<a href="' + esc(mail) + '">email your request</a> ' +
-            "(we’ve pre-filled it with your details).";
-          var firstLink = formStatus.querySelector("a");
-          if (firstLink) firstLink.focus();
-        }
-      }, 1300);
+      showReady(quoteBody(new FormData(form)));
     });
   }
 
