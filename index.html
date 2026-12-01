@@ -499,7 +499,7 @@
           </dl>
         </div>
 
-        <form class="quote-form reveal" id="quoteForm" novalidate>
+        <form class="quote-form reveal" id="quoteForm" action="mailto:jerrittswope@yahoo.com" method="post" enctype="text/plain" aria-label="Quote request">
           <div class="field">
             <label for="name">Name <span class="req" aria-hidden="true">*</span></label>
             <input type="text" id="name" name="name" autocomplete="name" required />
@@ -533,9 +533,9 @@
             <label for="message">Tell us about your pool <span class="opt">(optional)</span></label>
             <textarea id="message" name="message" rows="3"></textarea>
           </div>
-          <button type="submit" class="btn btn-primary btn-lg btn-block">Send my request</button>
-          <p class="form-note">Free, no-obligation &mdash; opens a pre-filled text to our team. We reply fast.</p>
-          <div class="form-status" id="formStatus" role="status" aria-live="polite" hidden></div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" aria-describedby="formNote">Prepare my request</button>
+          <p class="form-note" id="formNote">Free, no-obligation. Prepares an email to our team &mdash; you send it from your own mail app. Nothing is stored on this site.</p>
+          <div class="form-status" id="formStatus" role="region" aria-label="Quote request status" tabindex="-1" hidden></div>
         </form>
       </div>
     </section>
