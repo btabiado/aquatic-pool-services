@@ -213,7 +213,7 @@
     var subject = "Pool service quote request";
     var prefix = "mailto:" + BUSINESS_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=";
     function hrefFor(text) { return prefix + encodeURIComponent(text); }
-    if (hrefFor(body).length <= 1900) return { href: hrefFor(body), shortened: false };
+    if (hrefFor(body).length <= 1800) return { href: hrefFor(body), shortened: false };
     var tail = "\n\n[Email shortened. Copy the full request from the form.]";
     var chars = Array.from(body);
     var low = 0;
@@ -222,7 +222,7 @@
     while (low <= high) {
       var mid = Math.floor((low + high) / 2);
       var candidate = cutAt(chars, mid);
-      if (hrefFor(candidate + tail).length <= 1900) {
+      if (hrefFor(candidate + tail).length <= 1800) {
         best = candidate;
         low = mid + 1;
       } else {
@@ -310,10 +310,27 @@
     formStatus.appendChild(copyNote);
 
     formStatus.hidden = false;
-    if (formStatus.scrollIntoView) {
-      formStatus.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+    // Keep the result clear of the sticky header and the mobile call/text bar.
+    var header = document.getElementById("header");
+    var bar = document.querySelector(".mobile-bar");
+    var headerH = header ? header.getBoundingClientRect().height : 0;
+    var barH = 0;
+    if (bar && window.getComputedStyle(bar).display !== "none") barH = bar.getBoundingClientRect().height;
+    var rect = formStatus.getBoundingClientRect();
+    var topGap = headerH + 12;
+    var bottomLimit = window.innerHeight - barH - 12;
+    var delta = 0;
+    if (rect.height > bottomLimit - topGap) delta = rect.top - topGap;
+    else if (rect.top < topGap) delta = rect.top - topGap;
+    else if (rect.bottom > bottomLimit) delta = rect.bottom - bottomLimit;
+    if (Math.abs(delta) > 1) {
+      var root = document.documentElement;
+      var previous = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      window.scrollBy(0, delta);
+      root.style.scrollBehavior = previous;
     }
-    formStatus.focus();
+    if (formStatus.focus) formStatus.focus({ preventScroll: true });
   }
 
   if (form && formStatus) {
